@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0 (2026-12-23)
+
+### Added
+- **23 more states and union territories**, for 29 in total: AP, AR, AS, BR, CH, CT, GA, GJ, HP, JH, JK, ML, MN, MP, MZ, NL, OR, RJ, SK, TG, TR, UP and UT join DL, KA, KL, MH, TN and WB. Bank dates match the official RBI holiday matrix exactly, for 2026 and 2027.
+- `supportedStatesIn(year)`: the states with data for one year.
+
+### Good to know
+- **MP and CH have 2026 only.** The RBI hasn't published their 2027 lists, so 2027 calls throw a `RangeError`. `upcomingHolidays` stops at the end of 2026 for them.
+- PB, HR, PY, LA, AN, LD and DH aren't covered: the RBI has no separate office list for them.
+- `'ALL'` in `bank` now means all states with an RBI list for that year. Some entries that said `'ALL'` (such as Good Friday) now list their states, because not every new state observes them.
+- Bank results for the original six states are unchanged.
+- The `SupportedStateCode` type is wider. A TypeScript `Record<SupportedStateCode, …>` or exhaustive `switch` needs the new codes.
+
 ## 0.5.0 (2026-12-23)
 
 ### Fixed

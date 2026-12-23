@@ -116,8 +116,8 @@ test('upcomingHolidays', () => {
 test('refuses to guess for unsupported years, states and bad input', () => {
   assert.throws(() => isBankHoliday('2028-01-26', 'MH'), /no data for 2028/);
   // JavaScript callers have no types, so the runtime check must still work.
-  // @ts-expect-error  'GJ' is rejected at compile time too (see types.check.ts).
-  assert.throws(() => isBankHoliday('2026-01-26', 'GJ'), /no curated data yet/);
+  // @ts-expect-error  'PB' is rejected at compile time too (see types.check.ts).
+  assert.throws(() => isBankHoliday('2026-01-26', 'PB'), /no curated data yet/);
   assert.throws(() => isBankHoliday('2026-01-26', 'XX' as never), /Unknown state code/);
   assert.throws(() => isHoliday('26-01-2026'), /YYYY-MM-DD/);
   assert.throws(() => isHoliday('2026-02-30'), /Not a real calendar date/);

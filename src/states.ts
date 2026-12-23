@@ -40,12 +40,27 @@ export const STATES = {
 
 export type StateCode = keyof typeof STATES;
 
-/** States whose state-wise holiday and bank holiday data is curated in this release. */
-export const SUPPORTED_STATES = ['DL', 'KA', 'KL', 'MH', 'TN', 'WB'] as const satisfies readonly StateCode[];
+/**
+ * States and union territories with bank holiday data for at least one year: all those
+ * that have their own RBI regional office. Use `supportedStatesIn(year)` for one year.
+ */
+export const SUPPORTED_STATES = [
+  'AP', 'AR', 'AS', 'BR', 'CH', 'CT', 'DL', 'GA', 'GJ', 'HP', 'JH', 'JK', 'KA', 'KL', 'MH',
+  'ML', 'MN', 'MP', 'MZ', 'NL', 'OR', 'RJ', 'SK', 'TG', 'TN', 'TR', 'UP', 'UT', 'WB',
+] as const satisfies readonly StateCode[];
+
+/** Supported states whose RBI list for a year isn't published yet. */
+const PENDING: Readonly<Record<number, readonly SupportedStateCode[]>> = {
+  2027: ['CH', 'MP'],
+};
+
+export function isPending(year: number, state: SupportedStateCode): boolean {
+  return PENDING[year]?.includes(state) ?? false;
+}
 
 /**
  * A state code this release has bank holiday data for. Functions that take a state use
- * this type, so passing e.g. `'GJ'` is a TypeScript error instead of a runtime one.
+ * this type, so passing e.g. `'PB'` is a TypeScript error instead of a runtime one.
  * Widens automatically as states are added to `SUPPORTED_STATES`.
  */
 export type SupportedStateCode = (typeof SUPPORTED_STATES)[number];

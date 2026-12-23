@@ -14,7 +14,7 @@ export type HolidayType =
   /** Banks closed to the public only, e.g. 1 April annual closing of accounts. */
   | 'bank-closing';
 
-/** `'ALL'` means every state/UT, or every supported state for bank data. */
+/** `'ALL'` means every state/UT, or for bank data every state with an RBI list for that year. */
 export type StateScope = 'ALL' | readonly StateCode[];
 
 export interface Holiday {
@@ -24,7 +24,10 @@ export interface Holiday {
   /** Name in Hindi or the main regional language, when useful. */
   localName?: string;
   types: readonly HolidayType[];
-  /** Where it's an official public holiday. */
+  /**
+   * Where it's a public holiday. Empty = observed across India without being tied to
+   * a state, so it shows up for every state; `bank` says where banks close for it.
+   */
   states: StateScope;
   /**
    * States where the RBI lists this day as a Negotiable Instruments Act holiday.

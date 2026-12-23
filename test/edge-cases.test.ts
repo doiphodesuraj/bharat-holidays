@@ -11,6 +11,7 @@ import {
   isWorkingDay,
   nextWorkingDay,
   previousWorkingDay,
+  supportedStatesIn,
   toISODate,
   upcomingHolidays,
 } from '../src/index.ts';
@@ -29,7 +30,7 @@ test('every Sunday and every 2nd/4th Saturday of 2026–2027 is closed in every 
   for (const year of SUPPORTED_YEARS) {
     for (const { iso, dow, dom } of allDays(year)) {
       const weekendRule = dow === 0 || (dow === 6 && (Math.ceil(dom / 7) === 2 || Math.ceil(dom / 7) === 4));
-      for (const state of SUPPORTED_STATES) {
+      for (const state of supportedStatesIn(year)) {
         if (weekendRule) assert.equal(isBankHoliday(iso, state), true, `${iso} ${state}`);
       }
     }
@@ -40,7 +41,7 @@ test('1st, 3rd and 5th Saturdays are open unless a holiday falls on them', () =>
   for (const year of SUPPORTED_YEARS) {
     for (const { iso, dow, dom } of allDays(year)) {
       if (dow !== 6 || [2, 4].includes(Math.ceil(dom / 7))) continue;
-      for (const state of SUPPORTED_STATES) {
+      for (const state of supportedStatesIn(year)) {
         const reason = getBankClosureReason(iso, state);
         assert.ok(reason === null || reason.kind === 'holiday', `${iso} ${state}: ${JSON.stringify(reason)}`);
       }
@@ -97,7 +98,9 @@ test('nextWorkingDay / previousWorkingDay always land on an open day, strictly a
 
 test('addBusinessDays(+n) then (-n) returns to the start day', () => {
   for (const state of SUPPORTED_STATES) {
-    for (const { iso } of allDays(2026).filter((d, i) => i % 5 === 0 && d.iso > '2026-02-01')) {
+    // States without a 2027 list yet: stay clear of the year boundary, which throws.
+    const last = supportedStatesIn(2027).includes(state) ? '2026-12-31' : '2026-11-20';
+    for (const { iso } of allDays(2026).filter((d, i) => i % 5 === 0 && d.iso > '2026-02-01' && d.iso <= last)) {
       if (!isWorkingDay(iso, state)) continue;
       for (const n of [1, 3, 10, 20]) {
         const forward = addBusinessDays(iso, n, state);
@@ -128,7 +131,7 @@ test('type filter accepts an array and combines with state', () => {
 
 test('getHolidays results are sorted and every bank entry is also in the state list', () => {
   for (const year of SUPPORTED_YEARS) {
-    for (const state of SUPPORTED_STATES) {
+    for (const state of supportedStatesIn(year)) {
       const all = getHolidays(year, { state });
       const bank = getHolidays(year, { state, bankOnly: true });
       assert.deepEqual(all.map((h) => h.date), all.map((h) => h.date).sort());
@@ -141,7 +144,23 @@ test('upcomingHolidays honours limit, including 0', () => {
   assert.equal(upcomingHolidays({ from: '2026-01-01', limit: 0 }).length, 0);
   assert.equal(upcomingHolidays({ from: '2026-01-01', limit: 3 }).length, 3);
   // Past the last supported date, nothing is returned rather than an error.
-  assert.deepEqual(upcomingHolidays({ from: '2027-12-26' }), []);
+  assert.deepEqual(upcomingHolidays({ from: '2027-12-26', state: 'DL' }), []);
+  assert.deepEqual(upcomingHolidays({ from: '2028-01-01' }), []);
+});
+
+test('states whose 2027 RBI list is unpublished throw for 2027 instead of looking open', () => {
+  for (const state of ['CH', 'MP'] as const) {
+    assert.ok(supportedStatesIn(2026).includes(state));
+    assert.ok(!supportedStatesIn(2027).includes(state));
+    assert.equal(isBankHoliday('2026-01-26', state), true);
+    // Even Republic Day and plain Sundays: no list means no answer.
+    assert.throws(() => isBankHoliday('2027-01-26', state), /no 2027 data for/);
+    assert.throws(() => getHolidays(2027, { state }), /no 2027 data for/);
+    assert.throws(() => nextWorkingDay('2026-12-31', state), /no 2027 data for/);
+    // A list of upcoming holidays simply ends where the data ends.
+    assert.deepEqual(upcomingHolidays({ from: '2026-12-24', state, bankOnly: true }).map((h) => h.date), ['2026-12-25']);
+  }
+  assert.throws(() => supportedStatesIn(2025), /no data for 2025/);
 });
 
 test('toISODate accepts valid input and rejects invalid input', () => {
@@ -158,8 +177,8 @@ test('toISODate accepts valid input and rejects invalid input', () => {
 test('invalid arguments throw clear errors', () => {
   assert.throws(() => addBusinessDays('2026-11-16', 1.5, 'DL'), /integer/);
   assert.throws(() => countWorkingDays('2026-11-20', '2026-11-16', 'DL'), /must not be after/);
-  // @ts-expect-error  Runtime check for JavaScript callers; TypeScript rejects 'GJ' already.
-  assert.throws(() => getHolidays(2026, { state: 'GJ' }), /no curated data yet/);
+  // @ts-expect-error  Runtime check for JavaScript callers; TypeScript rejects 'PB' already.
+  assert.throws(() => getHolidays(2026, { state: 'PB' }), /no curated data yet/);
   assert.throws(() => getHolidays(2025), /no data for 2025/);
   // Running off the end of the data throws instead of silently treating 2028 as all working days.
   assert.throws(() => nextWorkingDay('2027-12-31', 'DL'), /no data for 2028/);

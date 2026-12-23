@@ -1,7 +1,7 @@
 import { holidays2026 } from './data/2026.ts';
 import { holidays2027 } from './data/2027.ts';
 import { addDays, dayOfMonth, dayOfWeek, toISODate, yearOf } from './date.ts';
-import { STATES, SUPPORTED_STATES, isSupportedState, type SupportedStateCode } from './states.ts';
+import { STATES, SUPPORTED_STATES, isPending, isSupportedState, type SupportedStateCode } from './states.ts';
 import type { BankClosureReason, DateInput, Holiday, HolidayQuery, HolidayType, StateScope } from './types.ts';
 
 export { STATES, SUPPORTED_STATES, isStateCode, isSupportedState } from './states.ts';
@@ -38,6 +38,21 @@ function assertSupportedState(state: string): asserts state is SupportedStateCod
   }
 }
 
+// Some states get their RBI list later than others: throw rather than report "open".
+function assertPublished(year: number, state: SupportedStateCode): void {
+  if (isPending(year, state)) {
+    throw new RangeError(
+      `bharat-holidays has no ${year} data for "${state}" yet: the RBI hasn't published its list.`,
+    );
+  }
+}
+
+/** States with bank holiday data for `year`. */
+export function supportedStatesIn(year: number): readonly SupportedStateCode[] {
+  dataFor(year);
+  return SUPPORTED_STATES.filter((s) => !isPending(year, s));
+}
+
 function inScope(scope: StateScope | undefined, state: SupportedStateCode): boolean {
   if (!scope) return false;
   return scope === 'ALL' || scope.includes(state);
@@ -65,7 +80,9 @@ function validateQuery(q: HolidayQuery): void {
 /** All holidays in `year` matching the query, sorted by date. */
 export function getHolidays(year: number, query: HolidayQuery = {}): Holiday[] {
   validateQuery(query);
-  return dataFor(year).filter((h) => matches(h, query));
+  const list = dataFor(year);
+  if (query.state) assertPublished(year, query.state);
+  return list.filter((h) => matches(h, query));
 }
 
 /** Holidays falling on `date` (several can share a day). */
@@ -86,7 +103,10 @@ export function isHoliday(date: DateInput, query: HolidayQuery = {}): boolean {
 export function getBankClosureReason(date: DateInput, state: SupportedStateCode): BankClosureReason | null {
   assertSupportedState(state);
   const iso = toISODate(date);
-  const holidays = dataFor(yearOf(iso)).filter((h) => h.date === iso && inScope(h.bank, state));
+  const year = yearOf(iso);
+  const list = dataFor(year);
+  assertPublished(year, state);
+  const holidays = list.filter((h) => h.date === iso && inScope(h.bank, state));
   if (holidays.length > 0) return { kind: 'holiday', holidays };
   const dow = dayOfWeek(iso);
   if (dow === 0) return { kind: 'sunday' };
@@ -150,15 +170,21 @@ export function countWorkingDays(from: DateInput, to: DateInput, state: Supporte
   return count;
 }
 
-/** Next holidays on or after `from` (default: today), across all supported years. */
+/**
+ * Next holidays on or after `from` (default: today), across all supported years.
+ * Stops where the data ends, so it can return fewer than `limit`.
+ */
 export function upcomingHolidays(
   query: HolidayQuery & { from?: DateInput; limit?: number } = {},
 ): Holiday[] {
   const { from = new Date(), limit = 5, ...q } = query;
   const start = toISODate(from);
   const out: Holiday[] = [];
+  validateQuery(q);
   for (const year of SUPPORTED_YEARS) {
     if (year < yearOf(start)) continue;
+    // Like the end of the data: list what is known instead of failing.
+    if (q.state && isPending(year, q.state)) continue;
     for (const h of getHolidays(year, q)) {
       if (out.length >= limit) return out;
       if (h.date >= start) out.push(h);

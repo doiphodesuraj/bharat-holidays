@@ -1,7 +1,7 @@
 # bharat-holidays: test cases
 
 **Run:** `npm test` (type-checks the code and tests, then runs them). Add `-- --experimental-test-coverage` for coverage.
-**Last result:** 50 / 50 passed + type checks · Node 24.21, Windows 11 · 23 Dec 2026 (v0.5.0)
+**Last result:** 97 / 97 passed + type checks · Node 24.21, Windows 11 · 23 Dec 2026 (v0.6.0)
 
 | Suite | File | Tests |
 |---|---|---|
@@ -9,9 +9,10 @@
 | B. Bank holiday rules | both | 8 |
 | C. Working-day maths | both | 7 |
 | D. Holiday queries | both | 6 |
+| **U. Unpublished lists** (new in 0.6.0) | `test/edge-cases.test.ts` | 1 |
 | E. Input validation and errors | both | 5 |
-| **G. Official RBI 2026 match** | `test/rbi-2026.test.ts` | 6 |
-| **R. Official RBI 2027 match** (new in 0.5.0) | `test/rbi-2027.test.ts` | 6 |
+| **G. Official RBI 2026 match** | `test/rbi-2026.test.ts` | 30 |
+| **R. Official RBI 2027 match** | `test/rbi-2027.test.ts` | 28 |
 | **H. Time zones** (new in 0.4.0) | `test/timezone.test.ts` | 7 |
 | **T. Compile-time state types** (new in 0.4.0) | `test/types.check.ts` | 5 checks |
 | F. Package install check (manual) | outside the repo | 4 checks |
@@ -37,9 +38,9 @@ A `Date` is an instant; banks in India open by the **date in India**. Each case 
 | Check | Expected |
 |---|---|
 | `isBankHoliday(d, 'DL')`, `getHolidays(2026, { state: 'KL' })` | Compile |
-| `isBankHoliday(d, 'GJ')` (real state, no data) | Compile error |
+| `isBankHoliday(d, 'PB')` (real state, no data) | Compile error |
 | `nextWorkingDay(d, 'XX')` (unknown code) | Compile error |
-| `getHolidays(2026, { state: 'GJ' })` | Compile error |
+| `getHolidays(2026, { state: 'PB' })` | Compile error |
 | A general `StateCode` from user input | Error until narrowed with `isSupportedState()`, then compiles |
 
 ---
@@ -58,11 +59,11 @@ A `Date` is an instant; banks in India open by the **date in India**. Each case 
 
 | ID | Test case | Input | Expected | Result |
 |---|---|---|---|---|
-| B1 | National holidays close banks everywhere | 26 Jan, 15 Aug, 2 Oct 2026 × all 6 states | `true` | ✅ |
+| B1 | National holidays close banks everywhere | 26 Jan, 15 Aug, 2 Oct 2026 × all 29 states | `true` | ✅ |
 | B2 | State holidays stay in their state | Shivaji Jayanti 19 Feb 2026: MH vs KA. Kannada Rajyotsava 1 Nov: KA vs TN | MH `true`, KA `false`; KA `true`, TN `false` | ✅ |
 | B3 | Weekend rule, sample days | 15 Nov 2026 Sun · 14 Nov 2nd Sat · 28 Nov 4th Sat · 21 Nov 3rd Sat · 7 Nov 1st Sat | `sunday`, `second-saturday`, `fourth-saturday`, open, open | ✅ |
-| B4 | Weekend rule, every day of 2026–27 | All 730 days × 6 states, checked with a separate calculation | Every Sunday and every 2nd/4th Saturday closed | ✅ |
-| B5 | 1st, 3rd and 5th Saturdays | All such Saturdays × 6 states | Open, unless a holiday falls on them | ✅ |
+| B4 | Weekend rule, every day of 2026–27 | All 730 days × every state with data for that year, checked with a separate calculation | Every Sunday and every 2nd/4th Saturday closed | ✅ |
+| B5 | 1st, 3rd and 5th Saturdays | All such Saturdays × every state with data for that year | Open, unless a holiday falls on them | ✅ |
 | B6 | Holiday on an open Saturday | Id-ul-Fitr 21 Mar 2026 (3rd Sat), MH | Closed, reason `holiday` | ✅ |
 | B7 | Holiday on a closed Saturday or a Sunday | Mahalaya 10 Oct 2026 (2nd Sat), WB; Diwali 8 Nov 2026 (Sun), DL | Mahalaya reason names the holiday; Diwali reason is `sunday`, because the RBI omits Sunday holidays | ✅ |
 | B8 | 2027 state rules | Diwali 28 vs 29 Oct, all 6 states · Gudi Padwa 7 Apr MH vs DL · Ganesh Chaturthi 4 Sep MH vs KL | KA, KL, TN, WB closed 28 Oct only; DL, MH closed 29 Oct only · closed / open · closed / open | ✅ |
@@ -74,8 +75,8 @@ A `Date` is an instant; banks in India open by the **date in India**. Each case 
 | C1 | Skip a holiday plus a weekend | `nextWorkingDay('2026-12-24','KA')`: Christmas, 4th Sat, Sun | `2026-12-28`; going back gives `2026-12-24` | ✅ |
 | C2 | Day after a holiday can be open | `nextWorkingDay('2026-10-01','MH')`: Gandhi Jayanti, then 1st Sat | `2026-10-03` | ✅ |
 | C3 | Add business days both ways | +5 from Mon 16 Nov 2026 DL; −5 back; +0 from a Sunday | `2026-11-21`; `2026-11-16`; `2026-11-16` | ✅ |
-| C4 | Next/previous always lands on an open day | Every 3rd day of 2026 × 6 states | Result is strictly after/before the input and is a working day | ✅ |
-| C5 | Add then subtract returns to the start | Every 5th working day × n = 1, 3, 10, 20 × 6 states | `add(add(d, n), −n) = d`, and `countWorkingDays` = n + 1 | ✅ |
+| C4 | Next/previous always lands on an open day | Every 3rd day of 2026 × 29 states | Result is strictly after/before the input and is a working day | ✅ |
+| C5 | Add then subtract returns to the start | Every 5th working day × n = 1, 3, 10, 20 × 29 states | `add(add(d, n), −n) = d`, and `countWorkingDays` = n + 1 | ✅ |
 | C6 | Full-year count is plausible | 1 Jan to 31 Dec 2026, each state | Equals days minus closures, between 260 and 285 | ✅ |
 | C7 | Across the year boundary | 31 Dec 2026 → next; +5 from 24 Dec 2026 KA; Durga Puja 2027 WB | `2027-01-01`; `2027-01-01`; 5 Oct → `2027-10-11` | ✅ |
 
@@ -83,11 +84,34 @@ A `Date` is an instant; banks in India open by the **date in India**. Each case 
 
 | State | 2026 | 2027 |
 |---|---|---|
+| AP | 268 | 272 |
+| AR | 271 | 274 |
+| AS | 270 | 273 |
+| BR | 269 | 268 |
+| CH | 272 | – |
+| CT | 271 | 276 |
 | DL | 273 | 278 |
+| GA | 272 | 276 |
+| GJ | 270 | 271 |
+| HP | 270 | 275 |
+| JH | 267 | 269 |
+| JK | 267 | 270 |
 | KA | 267 | 270 |
 | KL | 266 | 273 |
 | MH | 267 | 270 |
+| ML | 266 | 272 |
+| MN | 270 | 270 |
+| MP | 268 | – |
+| MZ | 263 | 266 |
+| NL | 274 | 278 |
+| OR | 269 | 269 |
+| RJ | 272 | 273 |
+| SK | 263 | 268 |
+| TG | 269 | 271 |
 | TN | 266 | 270 |
+| TR | 265 | 269 |
+| UP | 263 | 268 |
+| UT | 267 | 272 |
 | WB | 263 | 264 |
 
 Both years are from verified RBI data (2027 as published on 23 Dec 2026).
@@ -108,38 +132,56 @@ Both years are from verified RBI data (2027 as published on 23 Dec 2026).
 | ID | Test case | Input | Expected | Result |
 |---|---|---|---|---|
 | E1 | Unsupported year | `2025`, `2028`; `nextWorkingDay('2027-12-31')` | `RangeError: no data for …`, never a silent "open" | ✅ |
-| E2 | Unsupported or unknown state | `'GJ'` (real, no data yet), `'XX'` | "no curated data yet" / "Unknown state code" | ✅ |
+| E2 | Unsupported or unknown state | `'PB'` (real, no data yet), `'XX'` | "no curated data yet" / "Unknown state code" | ✅ |
 | E3 | Bad date strings | `'26-01-2026'`, `'2026-1-5'`, `'2026-02-30'`, `'2027-02-29'`, `'2026-13-01'` | Format or "Not a real calendar date" error | ✅ |
 | E4 | Valid edge dates | `'2028-02-29'` (leap day); `new Date(2027,11,31,23,59)` | Accepted; read as `2027-12-31` in local time | ✅ |
 | E5 | Bad arguments | `addBusinessDays(…, 1.5)`; `countWorkingDays` with from > to; `new Date('nope')` | Clear `TypeError` / `RangeError` | ✅ |
 
-## G. Official RBI 2026 match: is the bank data actually correct?
+## G and R. Official RBI match: is the bank data actually correct?
 
-The official lists were read from the [RBI holiday matrix](https://www.rbi.org.in/Scripts/HolidayMatrixDisplay.aspx) on 16 Nov 2026 (year 2026, all months, one regional office at a time) and copied into `test/rbi-2026.test.ts`. Each test compares every bank-holiday date in the library with the RBI list, in both directions: nothing missing, nothing extra.
+The official lists for all 34 RBI offices were read from the [RBI holiday matrix](https://www.rbi.org.in/Scripts/HolidayMatrixDisplay.aspx) on 23 Dec 2026 and written into `test/rbi-2026.test.ts` and `test/rbi-2027.test.ts` by a script, not by hand. They also agree with the six 2026 lists copied separately on 16 Nov 2026. Each test compares every bank holiday in the library with the RBI list, in both directions: nothing missing, nothing extra. One more test per year checks that the set of states is right.
 
-| ID | State | RBI office | RBI dates | Result |
-|---|---|---|---|---|
-| G1 | Maharashtra | Mumbai | 22 | ✅ exact match |
-| G2 | Delhi | New Delhi | 16 | ✅ exact match |
-| G3 | Karnataka | Bengaluru | 23 | ✅ exact match |
-| G4 | Tamil Nadu | Chennai | 23 | ✅ exact match |
-| G5 | Kerala | Kochi (Thiruvananthapuram identical except 3 Mar) | 23 | ✅ exact match |
-| G6 | West Bengal | Kolkata | 28 | ✅ exact match |
+Number of RBI dates per state (all ✅ exact match):
+
+| State | RBI office | 2026 | 2027 |
+|---|---|---|---|
+| Andhra Pradesh (AP) | Vijayawada | 21 | 19 |
+| Arunachal Pradesh (AR) | Itanagar | 18 | 16 |
+| Assam (AS) | Guwahati | 20 | 18 |
+| Bihar (BR) | Patna | 20 | 23 |
+| Chandigarh (CH) | Chandigarh | 17 | – |
+| Chhattisgarh (CT) | Raipur | 18 | 14 |
+| Delhi (DL) | New Delhi | 16 | 13 |
+| Goa (GA) | Panaji | 17 | 15 |
+| Gujarat (GJ) | Ahmedabad | 19 | 21 |
+| Himachal Pradesh (HP) | Shimla | 19 | 15 |
+| Jharkhand (JH) | Ranchi | 22 | 23 |
+| Jammu and Kashmir (JK) | Jammu | 22 | 21 |
+| Karnataka (KA) | Bengaluru | 23 | 21 |
+| Kerala (KL) | Kochi | 23 | 21 |
+| Maharashtra (MH) | Mumbai | 22 | 21 |
+| Meghalaya (ML) | Shillong | 25 | 19 |
+| Manipur (MN) | Imphal | 19 | 20 |
+| Madhya Pradesh (MP) | Bhopal | 21 | – |
+| Mizoram (MZ) | Aizawl | 26 | 24 |
+| Nagaland (NL) | Kohima | 16 | 13 |
+| Odisha (OR) | Bhubaneswar | 20 | 22 |
+| Rajasthan (RJ) | Jaipur | 17 | 18 |
+| Sikkim (SK) | Gangtok | 27 | 22 |
+| Telangana (TG) | Hyderabad | 20 | 19 |
+| Tamil Nadu (TN) | Chennai | 23 | 21 |
+| Tripura (TR) | Agartala | 24 | 23 |
+| Uttar Pradesh (UP) | Lucknow | 26 | 23 |
+| Uttarakhand (UT) | Dehradun | 22 | 19 |
+| West Bengal (WB) | Kolkata | 28 | 28 |
+
+– = not published by the RBI on that date.
+
+## U. Unpublished lists (0.6.0)
+
+For MP and CH in 2027, `isBankHoliday`, `getHolidays` and `nextWorkingDay` (when it crosses into 2027) throw a `RangeError`, even for 26 January. `upcomingHolidays` stops at the end of 2026.
 
 The 17 gazetted dates were also checked against two official CGEWCC copies of the DoPT 2026 order (Uttarakhand and Chennai). All 17 matched.
-
-## R. Official RBI 2027 match (0.5.0)
-
-Same method as G, using the RBI's 2027 list as read on 23 Dec 2026 and copied into `test/rbi-2027.test.ts`. Run against the old provisional data, five of the six tests failed (only Maharashtra passed). With the corrected data, all pass.
-
-| ID | State | RBI office | RBI dates | Result |
-|---|---|---|---|---|
-| R1 | Maharashtra | Mumbai | 21 | ✅ exact match |
-| R2 | Delhi | New Delhi | 13 | ✅ exact match |
-| R3 | Karnataka | Bengaluru | 21 | ✅ exact match |
-| R4 | Tamil Nadu | Chennai | 21 | ✅ exact match |
-| R5 | Kerala | Kochi (Thiruvananthapuram identical) | 21 | ✅ exact match |
-| R6 | West Bengal | Kolkata | 28 | ✅ exact match |
 
 ## F. Package install check (manual, run once before publishing)
 
@@ -174,6 +216,7 @@ The first version of the 2026 bank data was written from memory. Checking it aga
 ## What these tests do **not** prove
 
 - **Later RBI changes to 2027.** The data matches the list as published on 23 Dec 2026. The RBI can still change it (moon sighting, election days), and the test compares against a copy, not the live site.
-- **City-level closures** (e.g. Attukal Pongala in Thiruvananthapuram only) aren't modelled.
+- **City-level closures** aren't modelled. Each state uses one RBI office's list; for example, JK follows Jammu, not Srinagar.
+- **Festival names in the 23 newer states.** The RBI prints one combined title per date for all of India, so which festival applies to which state was assigned by hand. The dates and closures are tested; the names aren't.
 - **Islamic holiday dates for 2027** can still move by a day after moon sighting. They are flagged `tentative`.
 - **Browsers** weren't tested. The code uses only standard `Date`, so it should work, but it hasn't been checked.
