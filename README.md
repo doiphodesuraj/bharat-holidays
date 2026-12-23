@@ -6,7 +6,7 @@ Indian public holidays, festivals and **state-wise bank holidays**, plus bank bu
 npm install bharat-holidays
 ```
 
-> **Status: 0.4.** 2026 bank holidays are **verified against the official RBI holiday matrix** for all six states. 2027 bank holidays are **provisional**: the RBI hadn't published its 2027 list as of 16 Nov 2026. Entries whose date may still move are flagged `tentative: true`.
+> **Status: 0.5.** 2026 and 2027 bank holidays are **verified against the official RBI holiday matrix** for all six states (2027 as published on 23 Dec 2026; the RBI can revise it during the year). Entries whose date may still move are flagged `tentative: true`.
 
 ## Usage
 
@@ -100,7 +100,7 @@ interface Holiday {
 | Year | Central holiday dates | Bank holidays by state |
 |---|---|---|
 | 2026 | ✅ DoPT O.M. dated 3 Jul 2025 (17 gazetted). Bakrid stored on 28 May, the day it was actually observed | ✅ **Verified**: matches the RBI holiday matrix exactly for Mumbai, New Delhi, Bengaluru, Chennai, Kochi and Kolkata (checked by a test) |
-| 2027 | ✅ DoPT O.M. dated 16 Jul 2026 (17 gazetted, 32 restricted) | ⚠️ **Provisional**: inferred from the RBI 2026 pattern. Update when the RBI publishes 2027 |
+| 2027 | ✅ DoPT O.M. dated 16 Jul 2026 (17 gazetted, 32 restricted) | ✅ **Verified** on 23 Dec 2026: matches the RBI holiday matrix exactly for the same offices (checked by a test). Later RBI changes, such as moon sighting or election days, need a data update |
 
 - `bank` follows the RBI's own convention: holidays that fall on a Sunday aren't listed (banks are shut anyway), so `getBankClosureReason` returns `sunday` for them.
 - City-only closures aren't modelled. For example, Thiruvananthapuram also closed on 3 Mar 2026 for Attukal Pongala.
@@ -111,7 +111,7 @@ The library **throws instead of guessing**. A year or state without data raises 
 
 ## Contributing data
 
-Holiday data lives in `src/data/<year>.ts`, one entry per holiday per date. Every entry needs a `source`. Bank holidays come from the [RBI holiday matrix](https://www.rbi.org.in/Scripts/HolidayMatrixDisplay.aspx): pick the regional office and "All Months". When the RBI publishes a new year, add its list to a `test/rbi-<year>.test.ts` like the 2026 one, so the data is checked against it automatically. Run `npm test` before you open it: it type-checks the code and tests, checks that dates are sorted and state codes are valid, and runs the date tests under several server time zones.
+Holiday data lives in `src/data/<year>.ts`, one entry per holiday per date. Every entry needs a `source`. Bank holidays come from the [RBI holiday matrix](https://www.rbi.org.in/Scripts/HolidayMatrixDisplay.aspx): pick the regional office and "All Months". When the RBI publishes a new year, add its list to a `test/rbi-<year>.test.ts` like the existing ones, so the data is checked against it automatically. Run `npm test` before you open it: it type-checks the code and tests, checks that dates are sorted and state codes are valid, and runs the date tests under several server time zones.
 
 ## Changelog
 

@@ -132,7 +132,15 @@ test('2027: DoPT gazetted dates', () => {
 });
 
 test('2027: bank holidays and state rules', () => {
-  assert.equal(isBankHoliday('2027-10-29', 'TN'), true); // Diwali, Friday
+  // Diwali: banks in the south and WB close on Thu 28 Oct, in DL and MH on Fri 29 Oct (RBI 2027).
+  for (const s of ['KA', 'KL', 'TN', 'WB'] as const) {
+    assert.equal(isBankHoliday('2027-10-28', s), true, s);
+    assert.equal(isBankHoliday('2027-10-29', s), false, s);
+  }
+  for (const s of ['DL', 'MH'] as const) {
+    assert.equal(isBankHoliday('2027-10-28', s), false, s);
+    assert.equal(isBankHoliday('2027-10-29', s), true, s);
+  }
   assert.equal(isBankHoliday('2027-04-07', 'MH'), true); // Gudi Padwa
   assert.equal(isBankHoliday('2027-04-07', 'DL'), false);
   assert.equal(isBankHoliday('2027-09-04', 'KL'), false); // Ganesh Chaturthi not in Kerala; 1st Saturday

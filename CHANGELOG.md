@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.0 (2026-12-23)
+
+### Fixed
+**2027 bank holidays now match the official RBI 2027 holiday matrix** for all six states. Before, they were inferred from the 2026 pattern, and five of the six states had wrong dates. Maharashtra was already correct. If you use 2027 dates, please upgrade.
+
+| State | Now a bank holiday | No longer a bank holiday |
+|---|---|---|
+| DL | – | 14 Apr |
+| KA | 15 Jan, 29 Sep, 28 Oct, 16 Nov | 14 Jan, 19 Apr, 29 Oct |
+| KL | 15 Apr, 14 Aug, 24 Aug, 28 Aug, 15 Sep, 22 Sep, 28 Oct | 25 Aug, 8 Oct, 29 Oct |
+| TN | 22 Jan, 15 Jun, 28 Oct | 16 Jun, 29 Oct |
+| WB | 29 Sep, 15 Oct, 28 Oct, 4 Nov | 29 Oct |
+
+The biggest change: for Diwali 2027, banks in KA, KL, TN and WB close on **28 October**, not 29 October. DL and MH close on 29 October.
+
+### Changed
+- For 2027, `states` follows the same split, so `getHolidays(2027, { state: 'TN' })` lists Deepavali on 28 October.
+- Dates now confirmed by the RBI are no longer `tentative`. Islamic festivals still are, because they depend on moon sighting.
+
+### Added
+- `test/rbi-2027.test.ts`: an exact two-way match against the RBI 2027 list for each state.
+
 ## 0.4.0 (2026-11-18)
 
 Thanks to a reader of the Medium write-up who pointed out both issues.

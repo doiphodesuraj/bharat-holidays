@@ -1,7 +1,7 @@
 # bharat-holidays: test cases
 
 **Run:** `npm test` (type-checks the code and tests, then runs them). Add `-- --experimental-test-coverage` for coverage.
-**Last result:** 44 / 44 passed + type checks · Node 24.21, Windows 11 · 18 Nov 2026 (v0.4.0)
+**Last result:** 50 / 50 passed + type checks · Node 24.21, Windows 11 · 23 Dec 2026 (v0.5.0)
 
 | Suite | File | Tests |
 |---|---|---|
@@ -11,6 +11,7 @@
 | D. Holiday queries | both | 6 |
 | E. Input validation and errors | both | 5 |
 | **G. Official RBI 2026 match** | `test/rbi-2026.test.ts` | 6 |
+| **R. Official RBI 2027 match** (new in 0.5.0) | `test/rbi-2027.test.ts` | 6 |
 | **H. Time zones** (new in 0.4.0) | `test/timezone.test.ts` | 7 |
 | **T. Compile-time state types** (new in 0.4.0) | `test/types.check.ts` | 5 checks |
 | F. Package install check (manual) | outside the repo | 4 checks |
@@ -64,7 +65,7 @@ A `Date` is an instant; banks in India open by the **date in India**. Each case 
 | B5 | 1st, 3rd and 5th Saturdays | All such Saturdays × 6 states | Open, unless a holiday falls on them | ✅ |
 | B6 | Holiday on an open Saturday | Id-ul-Fitr 21 Mar 2026 (3rd Sat), MH | Closed, reason `holiday` | ✅ |
 | B7 | Holiday on a closed Saturday or a Sunday | Mahalaya 10 Oct 2026 (2nd Sat), WB; Diwali 8 Nov 2026 (Sun), DL | Mahalaya reason names the holiday; Diwali reason is `sunday`, because the RBI omits Sunday holidays | ✅ |
-| B8 | 2027 state rules | Diwali 29 Oct TN · Gudi Padwa 7 Apr MH vs DL · Ganesh Chaturthi 4 Sep MH vs KL | closed · closed / open · closed / open | ✅ |
+| B8 | 2027 state rules | Diwali 28 vs 29 Oct, all 6 states · Gudi Padwa 7 Apr MH vs DL · Ganesh Chaturthi 4 Sep MH vs KL | KA, KL, TN, WB closed 28 Oct only; DL, MH closed 29 Oct only · closed / open · closed / open | ✅ |
 
 ## C. Working-day maths: next, previous, add, count
 
@@ -82,14 +83,14 @@ A `Date` is an instant; banks in India open by the **date in India**. Each case 
 
 | State | 2026 | 2027 |
 |---|---|---|
-| DL | 273 | 277 |
-| KA | 267 | 271 |
-| KL | 266 | 275 |
+| DL | 273 | 278 |
+| KA | 267 | 270 |
+| KL | 266 | 273 |
 | MH | 267 | 270 |
-| TN | 266 | 271 |
-| WB | 263 | 267 |
+| TN | 266 | 270 |
+| WB | 263 | 264 |
 
-2026 figures are from verified RBI data. 2027 figures are provisional.
+Both years are from verified RBI data (2027 as published on 23 Dec 2026).
 
 ## D. Holiday queries
 
@@ -127,6 +128,19 @@ The official lists were read from the [RBI holiday matrix](https://www.rbi.org.i
 
 The 17 gazetted dates were also checked against two official CGEWCC copies of the DoPT 2026 order (Uttarakhand and Chennai). All 17 matched.
 
+## R. Official RBI 2027 match (0.5.0)
+
+Same method as G, using the RBI's 2027 list as read on 23 Dec 2026 and copied into `test/rbi-2027.test.ts`. Run against the old provisional data, five of the six tests failed (only Maharashtra passed). With the corrected data, all pass.
+
+| ID | State | RBI office | RBI dates | Result |
+|---|---|---|---|---|
+| R1 | Maharashtra | Mumbai | 21 | ✅ exact match |
+| R2 | Delhi | New Delhi | 13 | ✅ exact match |
+| R3 | Karnataka | Bengaluru | 21 | ✅ exact match |
+| R4 | Tamil Nadu | Chennai | 21 | ✅ exact match |
+| R5 | Kerala | Kochi (Thiruvananthapuram identical) | 21 | ✅ exact match |
+| R6 | West Bengal | Kolkata | 28 | ✅ exact match |
+
 ## F. Package install check (manual, run once before publishing)
 
 The built package was packed with `npm pack`, installed into an empty project as a real dependency, and used from there.
@@ -159,7 +173,7 @@ The first version of the 2026 bank data was written from memory. Checking it aga
 
 ## What these tests do **not** prove
 
-- **2027 bank holidays.** The RBI hadn't published 2027 as of 16 Nov 2026. 2027 bank states are inferred from the 2026 pattern and must be re-checked; adding a `test/rbi-2027.test.ts` will do that.
+- **Later RBI changes to 2027.** The data matches the list as published on 23 Dec 2026. The RBI can still change it (moon sighting, election days), and the test compares against a copy, not the live site.
 - **City-level closures** (e.g. Attukal Pongala in Thiruvananthapuram only) aren't modelled.
 - **Islamic holiday dates for 2027** can still move by a day after moon sighting. They are flagged `tentative`.
 - **Browsers** weren't tested. The code uses only standard `Date`, so it should work, but it hasn't been checked.
